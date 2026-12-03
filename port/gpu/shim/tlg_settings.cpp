@@ -4,11 +4,13 @@
 #include "tlg_orbs.h"
 #include "tlg_graphics.h"
 #include "tlg_view.h"
+#include "tlg_quality.h"
 
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <mutex>
 #include <string>
 #include <string_view>
 
@@ -83,6 +85,10 @@ void Set(Values& v, const std::string& key, const std::string& value) {
         v.key_map = value;
         return;
     }
+    if (key == "key_binds") {
+        SetKeyBinds(value);
+        return;
+    }
     if (key == "dlss_dll_dir") {
         v.dlss_dll_dir = value;
         return;
@@ -143,6 +149,12 @@ void Set(Values& v, const std::string& key, const std::string& value) {
         v.display_mode = TlgGraphics::ParseDisplayMode(value);
     } else if (key == "vsync") {
         v.vsync = i != 0;
+    } else if (key == "vsync_relaxed") {
+        v.vsync_relaxed = i != 0;
+    } else if (key == "hdr_boost") {
+        v.hdr_boost = i != 0;
+    } else if (key == "hdr_boost_strength") {
+        v.hdr_boost_strength = std::clamp(value.empty() ? 150 : i, 110, 300);
     } else if (key == "fps_limit") {
         v.fps_limit = TlgGraphics::ParseFpsLimit(i);
     } else if (key == "async_shaders") {
@@ -156,7 +168,7 @@ void Set(Values& v, const std::string& key, const std::string& value) {
     } else if (key == "frames_queued") {
         v.frames_queued = TlgGraphics::ParseFramesQueued(value.empty() ? -1 : i);
     } else if (key == "iss_native_output") {
-        v.iss_native_output = std::clamp(i,0,5);
+        v.iss_native_output = std::clamp(i,0,7);
     } else if (key == "iss_native_percent") {
         v.iss_native_percent = std::clamp(i,25,200);
     } else if (key == "iss_native_hud_edges") {
@@ -171,6 +183,8 @@ void Set(Values& v, const std::string& key, const std::string& value) {
         v.iss_power_glow=std::clamp(f,0.5f,3.0f);
     } else if (key == "iss_power_instant") {
         v.iss_power_instant=i!=0;
+    } else if (key == "iss_pad_speaker") {
+        v.iss_pad_speaker=i!=0;
     } else if (key == "iss_power_switch_enabled") {
         v.iss_power_switch_enabled=i!=0;
     } else if (key == "iss_power_key_smoke" || key == "iss_power_key_neon" || key == "iss_power_key_video" || key == "iss_power_key_concrete") {
@@ -205,7 +219,7 @@ void Set(Values& v, const std::string& key, const std::string& value) {
     } else if (key == "quality_target_fps") {
         v.quality_target_fps = i <= 0 ? 0 : std::clamp(i, 20, 240);
     } else if (key == "quality_floor") {
-        v.quality_floor = std::clamp(i, 0, 14);
+        v.quality_floor = std::clamp(i, 0, TlgQuality::MaxLevel);   // 12 since 2026-11-23 (tlg_quality.h)
     } else if (key == "draw_budget") {
         v.draw_budget = std::clamp(i, 10, 100);
     } else if (key == "dyn_cull") {
@@ -244,6 +258,19 @@ Values& Get() {
     return values;
 }
 
+static std::mutex& KeyBindsLock() {
+    static std::mutex lock;
+    return lock;
+}
+std::string KeyBinds() {
+    std::scoped_lock guard{KeyBindsLock()};
+    return Get().key_binds;
+}
+void SetKeyBinds(const std::string& value) {
+    std::scoped_lock guard{KeyBindsLock()};
+    Get().key_binds = value;
+}
+
 void Load() {
     auto& v = Get();
     if (FILE* file = std::fopen(Path(), "r")) {
@@ -259,6 +286,9 @@ void Load() {
         }
         std::fclose(file);
         std::printf("Settings: %s\n", Path());
+    } else {
+        // A new installation (no tlg.ini yet): Borderless, the recommended mode.
+        v.display_mode = TlgGraphics::Borderless;
     }
     // Environment overrides (scripts, A/B tests).
     if (const char* env = std::getenv("TLG_UPSCALER")) {
@@ -291,6 +321,11 @@ void Load() {
         if (const char* value = std::getenv(env); value && value[0]) {
             Set(v, key, value);
         }
+    }
+    // TLG_OVERLAY_ITEMS=<mask>: the overlay's items (TlgPerfStats::Item bits; 127 = all), e.g. for
+    // the benchmark, which shows every statistic.
+    if (const char* items = std::getenv("TLG_OVERLAY_ITEMS"); items && items[0]) {
+        v.overlay_items = unsigned(std::strtoul(items, nullptr, 0)) & TlgPerfStats::AllItems;
     }
     v.startup_preset = v.preset;
     v.startup_upscaler = v.upscaler;
@@ -369,7 +404,7 @@ void Save() {
         return;
     }
     std::fprintf(file,
-                 "# tlg settings (in-game menu: Insert / R3+L2)\n"
+                 "# tlg settings (in-game menu: F1 / R3+L2)\n"
                  "upscaler=%s\npreset=%d\nsharpen=%d\nsharpness=%.2f\njitter=%d\n"
                  "reactive=%d\nobject_motion=%d\nreactive_scale=%.2f\nreactive_threshold=%.2f\nreactive_max=%.2f\n"
                  "debug_view=%d\nshow_fps=%d\nfsr4_auto_exposure=%d\nfsr4_invert_jitter=%d\n",
@@ -388,6 +423,7 @@ void Save() {
     std::fprintf(file,"iss_power_switch_enabled=%d\niss_power_key_smoke=%d\niss_power_key_neon=%d\niss_power_key_video=%d\niss_power_key_concrete=%d\n",
         int(v.iss_power_switch_enabled.load()),v.iss_power_keys[0].load(),v.iss_power_keys[1].load(),v.iss_power_keys[2].load(),v.iss_power_keys[3].load());
     std::fprintf(file,"iss_power_instant=%d\n",int(v.iss_power_instant.load()));
+    std::fprintf(file,"iss_pad_speaker=%d\n",int(v.iss_pad_speaker.load()));
     std::fprintf(file,"iss_power_glow=%.2f\n",v.iss_power_glow.load());
     std::fprintf(file, "red_orb_multiplier=%.3f\n", v.red_orb_multiplier.load());
     std::fprintf(file, "damage_dealt=%.3f\n", v.damage_dealt.load());
@@ -422,6 +458,9 @@ void Save() {
                  int(v.restart_unconfirmed.load()));
     std::fprintf(file, "sensor_aim=%d\ngraffiti_guide_seen=%d\n", v.sensor_aim.load(),
                  int(v.graffiti_guide_seen.load()));
+    std::fprintf(file, "vsync_relaxed=%d\n", int(v.vsync_relaxed.load()));
+    std::fprintf(file, "hdr_boost=%d\nhdr_boost_strength=%d\n", int(v.hdr_boost.load()),
+                 v.hdr_boost_strength.load());
     std::fprintf(file,
                  "lod_scale=%.3f\nregion_lod=%.3f\nregion_fade=%.3f\nnear_clip=%.3f\nfar_clip=%.0f\n"
                  "mip_lod_bias=%.3f\nlod_bands=%.0f,%.0f,%.0f,%.0f,%.0f,%.0f\ndyn_cull=%d\ndraw_budget=%d\nquality_floor=%d\nquality_target_fps=%d\n",
@@ -443,6 +482,7 @@ void Save() {
                  "rumble=%d\nkey_map=%s\n",
                  int(v.mouse_enabled.load()), v.mouse_sensitivity.load(), int(v.mouse_invert_y.load()),
                  int(v.rumble.load()), v.key_map.c_str());
+    std::fprintf(file, "key_binds=%s\n", KeyBinds().c_str());
     // Read by run.sh at start.
     std::fprintf(file, "live_resolution=%s\n", v.live_resolution < 0 ? "auto"
                                                   : v.live_resolution ? "1" : "0");
@@ -466,6 +506,8 @@ const char* UpscalerName(int upscaler) {
 }
 
 } // namespace TlgSettings
+/* Controller-speaker sounds on/off, read by the audio runtime every block (switchable mid-game). */
+extern "C" int tlggpu_pad_speaker_enabled(void){return TlgSettings::Get().iss_pad_speaker.load(std::memory_order_relaxed)?1:0;}
 extern "C" void tlggpu_power_wheel_settings(int *enabled,int keys[4],int *instant){
     auto &s=TlgSettings::Get();*enabled=int(s.iss_power_switch_enabled.load());
     *instant=int(s.iss_power_instant.load());
