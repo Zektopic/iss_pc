@@ -2,9 +2,9 @@
  "schema": 1,
  "status": "reviewed-combined-source",
  "reviewer": "Claude (Renderer/release integrator), source-level review only",
- "reviewed_utc": "2026-12-03T08:44:25Z",
- "contract_sha256": "aac0b7aeb22912d41b3a54c38d08c5f5fc22123494712c885a998a54240aaeec",
- "scope_note": "Offline source review of the combined development candidate. No build, no game run, no release qualification; native files (runtime_pad.c graffiti patch) are unbuilt. The parked route-clock candidate is not part of this source.",
+ "reviewed_utc": "2026-12-10T03:23:40Z",
+ "contract_sha256": "fb69475ca2c9284291090d304aa21144d7159210e3949ddbad38f5ef147e8944",
+ "scope_note": "Offline source review of the combined development candidate. No build, no game run, no release qualification; native files (runtime_pad.c graffiti patch) are unbuilt. The parked route-clock candidate is not part of this source. Revision 2 (Dec 3 beta, lighting restoration only): change set reviewed by Claude at source level - launcher shader_local hook, tools/shader-local notices, packaging fetch of pinned tools, defaults, release contract pin, beta.yml build-only input. Revision 2 installer identity: package.sh writes the update manifest version from a validated ISS_UPDATE_RELEASE_TAG (release tag) while VERSION keeps the build identity; reviewed. GAMEPLAY-INDEPENDENCE-V3 (PR #950): independent Power Wheel/Karma (Codex A, C, D), First Light F1 (E1), Power Wheel art off-thread (F) and pad-test diagnostic stubs reviewed by Claude; natively built, unit-tested and runtime-qualified. M2-01 settings preservation (PR #574 requirement by Aleff Freitas/@Sraleff; Codex patch 01 + Claude N1/N2): cooperating locked atomic tlg.ini writers (menu, launcher, launch-time update) reviewed by Claude; natively built, unit-, probe- and packaging-qualified. M3 occlusion-query Resume correction (Codex-prepared hunk, Claude-qualified): closes a merged secondary-only scope before beginning a guest occlusion query segment (VUID-vkCmdEndQuery-None-07007 removed under the validation layer); query results, visuals and performance unchanged. VK-DEPTHWRITE-06886 (Claude): fast-draw replay treats DB_DEPTH_CONTROL.Z_WRITE_ENABLE as a target change, so a draw that writes depth never reuses a read-only depth attachment (VUID-vkCmdDrawIndexed-None-06886 removed under the validation layer); fast-draw coverage, visuals and performance unchanged. NATIVE-GBUFFER-REFUSAL (Claude): the experimental native G-buffer (default off) refuses Native Passes once at start-up instead of installing both, fixing the boot crash of that experimental configuration; the default configuration is unchanged. UPLOAD-SAMPLED-FLUSH (Claude): Runtime::UploadImage records the queued SHADER_READ_ONLY barrier of a multi-mip/layer upload right away, so the first draw sampling the texture no longer samples it in TRANSFER_DST (VUID-vkCmdDraw-imageLayout-00344 class removed under the validation layer); visuals and performance unchanged. NP-PIPELINE-DEPTH-GUARD (Claude): Native Passes never records a draw whose pipeline declares a depth/stencil format inside a rendering without that attachment; the command processor draws it instead (VUID-vkCmdDraw-dynamicRenderingUnusedAttachments-08913/08916 removed under the validation layer); 99.8% of native draws retained, visuals and performance unchanged. NATIVE-COMPUTE-DIRTY-INDEX (Claude, PR #979): a native compute segment applies the descriptor moves of its dirty reads in one indexed pass (native_compute_moves.h) instead of a scan of every dispatch per move, with the same result (ISS_NATIVE_COMPUTE_DIRTY_INDEX=0 restores the scans, =check compares them); 0 mismatches over 14.7 M descriptor writes in game; new gpu_v2 test native_compute_moves. SUBMIT-WHEN-IDLE (Claude): PeriodicSubmit also submits the open batch as soon as the graphics queue has run dry, once it has been recorded for ISS_SUBMIT_WHEN_IDLE_US (default off; the same Flush at the same point the interval uses; submit_when_idle.h); new gpu_v2 test submit_when_idle. Enabled by default (gpu_v2/defaults.env ISS_SUBMIT_WHEN_IDLE_US=250, required in renderer-defaults.json); 0 restores the previous submission behaviour. UPLOAD-PREPASS (Claude): uploads needed inside an open render pass are moved in front of the pass (Scheduler::PassPrologue, Runtime::UploadCopy) when nothing since the last barrier used the destination; on by default (ISS_UPLOAD_PREPASS=1, 0 restores the previous behaviour).",
  "files": [
   {
    "path": ".gitignore",
@@ -31,12 +31,16 @@
    "sha256": "1fdd5065ba9dd113ede8bd6506856dbf8d2deb9fec0ae11a487a6af161cd982e"
   },
   {
+   "path": "port/gpu/shim/tlg_ini_atomic.h",
+   "sha256": "ea539c80a544fd23d1988cb52e774d9e025c053692f0089845459dbcd67bda62"
+  },
+  {
    "path": "port/gpu/shim/tlg_karma.cpp",
-   "sha256": "2bd63a541ea1e8fa2598ba68986466a85680e1fd279aa4105242b39c195f875e"
+   "sha256": "9fa9dd7bf5e988db33f59f74913d508f57fa99d558c4d2a05e9c197f4561eec1"
   },
   {
    "path": "port/gpu/shim/tlg_overlay.cpp",
-   "sha256": "85c5e099b4d781ae23de13a32a651698051540ac65a238af5ca010f90b9df6c9"
+   "sha256": "3256ebb3417e00de927d492f9dab4b3ec5969dc5f5ee370deb7cbc88e908d226"
   },
   {
    "path": "port/gpu/shim/tlg_overlay.h",
@@ -48,7 +52,7 @@
   },
   {
    "path": "port/gpu/shim/tlg_settings.cpp",
-   "sha256": "36e92cee6b7dcdd4116fd4dd26c06f2ada70eee9c8e9f018df4ed48373dd040b"
+   "sha256": "68559569639cfc415eb2b5f43aaf9277a7b6eaa329d6121d2ddd1f537f21cec3"
   },
   {
    "path": "port/gpu/shim/tlg_settings.h",
@@ -76,7 +80,7 @@
   },
   {
    "path": "port/gpu_v2/CMakeLists.txt",
-   "sha256": "9c7425f6d7b6592e7b90f6e9d7f11bdaaecf819b706cc95619f633f3e74fe737"
+   "sha256": "3ea7e6fe66591efb512c52439f53e65eb14b4247f627ae08faa6b07c716e2d20"
   },
   {
    "path": "port/gpu_v2/README.md",
@@ -84,7 +88,7 @@
   },
   {
    "path": "port/gpu_v2/defaults.env",
-   "sha256": "9871006bbfd4991c9e02e7d0d98c384edb0aba7e2bae5faa5524abba9f1ced6f"
+   "sha256": "8bd31a6cfaeadffcf10712655f0018c17a86454c65dde366dff1d333c7ebe68e"
   },
   {
    "path": "port/gpu_v2/gpu/bridge.cpp",
@@ -144,7 +148,7 @@
   },
   {
    "path": "port/gpu_v2/gpu/native_compute_rasterizer.inl",
-   "sha256": "cb0ed09c51e77332932699f470bf878781486bf1bf6637ff88ea1d1e30713b54"
+   "sha256": "6a476e2c8bf2d0a10ad545994982fc02dc3289820d5a4008e314f5be51262c7b"
   },
   {
    "path": "port/gpu_v2/gpu/native_items.inl",
@@ -160,11 +164,11 @@
   },
   {
    "path": "port/gpu_v2/gpu/native_passes.cpp",
-   "sha256": "973bef1722d68f735d267ec9592a4180ab6773d003ebcf9ebe3d9490bb55161d"
+   "sha256": "4ba01a66a9817cd6dc2c050793fdaa6e73cf7e229603f01768b32f6ea0a5596d"
   },
   {
    "path": "port/gpu_v2/gpu/native_passes_rasterizer.inl",
-   "sha256": "8e499112d011414827587caaadf503d42c385caa2385537aec61b7adc7aed51b"
+   "sha256": "f4212547709018711a9dc13e36fe2e2a041035cfa4a0870af790d26fca195120"
   },
   {
    "path": "port/gpu_v2/gpu/native_recorder.inl",
@@ -176,7 +180,7 @@
   },
   {
    "path": "port/gpu_v2/gpu/overrides/buffer_cache.cpp",
-   "sha256": "565976faa32a84e04ca551c1c424db691c7d361b5bb76b2686253e8dd8d83dbf"
+   "sha256": "fa5531c3ce57079ba8a6daa221ea1ce72c1af402dc89867c94396183de9888f9"
   },
   {
    "path": "port/gpu_v2/gpu/overrides/gnmdriver.cpp",
@@ -220,15 +224,15 @@
   },
   {
    "path": "port/gpu_v2/gpu/overrides/vk_rasterizer.cpp",
-   "sha256": "2ee50a2549ef9af55a4adac51d17f45c412c5e6470260ebef799355874a9027a"
+   "sha256": "b9531a1a7b5ef34f5943f0203f3fe680a7b44d52f41a45248932be3d9a44f9ae"
   },
   {
    "path": "port/gpu_v2/gpu/overrides/vk_runtime.cpp",
-   "sha256": "39102f54d14a85099314c80cef3d18d8c5dea50898e13068a22a5d3eb55c6357"
+   "sha256": "0b7581848efa210a8639e686d91f873cfcf180fff77ae8ca85bcc10ea37c1433"
   },
   {
    "path": "port/gpu_v2/gpu/overrides/vk_scheduler.cpp",
-   "sha256": "f4ab4ca639604fa1942ac1297125698df45dc7a256cddd59e1d7d9ec9436d8eb"
+   "sha256": "5e0448b67efc9dc6c2a0c90066138f2b2f86b1220eb18d09a6a13e37559a9b6c"
   },
   {
    "path": "port/gpu_v2/gpu/overrides/vk_staging_buffer_pool.cpp",
@@ -268,7 +272,7 @@
   },
   {
    "path": "port/gpu_v2/gpu/shim/video_core/renderer_vulkan/vk_scheduler.h",
-   "sha256": "ab5fdfd0a5bd8840554e1b367e16bc154baa5fc2718f6396f1df07d82b66cfe3"
+   "sha256": "5ea06f7c99f10a674fbc6b7c52c9dc176f441edae8feaabbf4650128f0079821"
   },
   {
    "path": "port/gpu_v2/gpu/shim/video_core/renderer_vulkan/vk_staging_buffer_pool.h",
@@ -1052,7 +1056,7 @@
   },
   {
    "path": "port/launcher/backports_table.py",
-   "sha256": "f968fc49649d64bfffab50cbcefa3fc933d2e7b25f9c1fcbc5bd2de47bc3ff9f"
+   "sha256": "931d92ef4debf9e5cfd0d2c7a47bc28004caefe31e49846a694a7c7fd96694d9"
   },
   {
    "path": "port/launcher/bc3_encoder.py",
@@ -1124,7 +1128,11 @@
   },
   {
    "path": "port/launcher/infamous_run.py",
-   "sha256": "cd39f67ad339e5bbc90387e364c5bb2bb3604b2cffa5cd77cc07bd613b95a378"
+   "sha256": "b376a3e6c164c75f790e3a09344536578ad52e51a48d32b5419b0d85be73985b"
+  },
+  {
+   "path": "port/launcher/ini_atomic.py",
+   "sha256": "a979ced98463bbcada92f4ed23728c5b81b96e14096730444f0323f05276474f"
   },
   {
    "path": "port/launcher/iss_controller_feedback.py",
@@ -1856,7 +1864,7 @@
   },
   {
    "path": "port/packaging/integration-policy.json",
-   "sha256": "be148b51bc04745c265deb242907b542e1bb6abef53904b1814fb17073c440c5"
+   "sha256": "94be8b53361bfee46714ac3e26666d30ccabd8fed8f265fdb2949a783b408dd8"
   },
   {
    "path": "port/packaging/integration_guard.py",
@@ -1864,7 +1872,7 @@
   },
   {
    "path": "port/packaging/launcher.spec",
-   "sha256": "2db101ab83739aff7a1a5d457413f6b580a26dcaca455fafc06cf8aa72240f6b"
+   "sha256": "f6fa4ed727b19628d5f348787596bd490d5081b519f6eab9893b2a940a499705"
   },
   {
    "path": "port/packaging/linux/install_desktop.sh",
@@ -1888,11 +1896,11 @@
   },
   {
    "path": "port/packaging/release-contract.json",
-   "sha256": "42dbd7685d332dabe0d0a9ab0aa7c4ad7a4063c7bab5be19c8288a88491dc8cc"
+   "sha256": "fca174601497887b8452fb34885d28274d15396e2e8472fb2e8e3dcc4076ba7c"
   },
   {
    "path": "port/packaging/renderer-defaults.json",
-   "sha256": "f43a0ae7c188b9309985b67f18f3785b176eb34880269dff864612e851c2d3ed"
+   "sha256": "0d733e73461fc7cd417aa37aaf267e3799b9718f68044901b1841b2bb050a38f"
   },
   {
    "path": "port/packaging/stage_release_data.py",
@@ -1904,7 +1912,7 @@
   },
   {
    "path": "port/packaging/windows/package.sh",
-   "sha256": "2305f7ad5d15048bc843a7d2832413885646131e644082d3ddf1c8e197f3020f"
+   "sha256": "b60dbf4d75bb5f327f6f6ad096e02f0d0209312296e42a9bf8c6e4290ca24c0c"
   },
   {
    "path": "port/patches/iss_builtin_intro.xml",
@@ -2016,7 +2024,7 @@
   },
   {
    "path": "port/src/iss_karma.h",
-   "sha256": "cdc47f6e9213acdd66371f111ff1e3f01066215cc472a8ffa950d96cbd147b3d"
+   "sha256": "ebb6b6552bd0e672ff5ec1864b5b32df6634a28be95f55fca9ccd96826f32673"
   },
   {
    "path": "port/src/iss_live_mods.h",
@@ -2068,7 +2076,7 @@
   },
   {
    "path": "port/src/probe.c",
-   "sha256": "6c1d04af3142f6d5baa9be1aa0ca36ffa09e1512a1bc5bcb913177c5a689b067"
+   "sha256": "c2544eb77b4b63dc7640c91f64bbdfa01c1fe3d99354572004a74ad5ebd0aa48"
   },
   {
    "path": "port/src/runtime_audio.c",
@@ -2096,11 +2104,11 @@
   },
   {
    "path": "port/src/runtime_pad.c",
-   "sha256": "442d596cb14e6a430eb95e6a9584ba124334520cde7c8dc0a2066645b2a78132"
+   "sha256": "12597c74f372d6d9f0a69347625c1e10ddb6e6a4a1c4dfcab10281c503faf70f"
   },
   {
    "path": "port/src/runtime_power_wheel.c",
-   "sha256": "8622709bfcd7f98948be606db999f5b63388cb1cc60ec2c3d8903fe01914a37e"
+   "sha256": "9c38d283b49ab53bd17c166c3e3e037f1e711d0c498fad59331db715e0ee0859"
   },
   {
    "path": "port/src/runtime_services.c",
@@ -2160,7 +2168,7 @@
   },
   {
    "path": "port/tests/test_mouse_pad.c",
-   "sha256": "63d93b6e828a4142abb67709ede1482377968bea311c143cceb1458afd229f79"
+   "sha256": "45518dc602efd71f6bd729b63225bf83f1c2308ea1dc4e022e1db134c143b45f"
   },
   {
    "path": "port/tests/test_native_pass_targets.cpp",
@@ -2168,11 +2176,11 @@
   },
   {
    "path": "port/tests/test_pad.c",
-   "sha256": "b0ded28264aa0590d2d533a009b1109171afc75e1fe919868a4767a12adc99da"
+   "sha256": "7a060dac3b43760a69399a5892fa16925dfb6a4cabac8e28d52c7f6e35acdfec"
   },
   {
    "path": "port/tests/test_pad_map.c",
-   "sha256": "a081a56c6bc4d9c8eb6bc890357ca3374a09b5abb8c3410597e55b5681e9e60e"
+   "sha256": "3ccebe839213e31e60995df3edb5e54c964efedc8a1f073d1bd3018418945f46"
   },
   {
    "path": "port/tests/test_renderer_defaults.py",
@@ -2353,19 +2361,19 @@
   "port/gpu/shim/overlay_mods.h": "9d4d5362e59f13462251ddc8cc1c60474d4cf8da0319686298734bd46efdd9f0",
   "port/gpu/shim/shader_loading.h": "bd7e3a2757adfd11dbe10006cdaf1f214aa3a56b49e293b568dabf1c027b4179",
   "port/gpu/shim/tlg_graphics.h": "1fdd5065ba9dd113ede8bd6506856dbf8d2deb9fec0ae11a487a6af161cd982e",
-  "port/gpu/shim/tlg_karma.cpp": "2bd63a541ea1e8fa2598ba68986466a85680e1fd279aa4105242b39c195f875e",
-  "port/gpu/shim/tlg_overlay.cpp": "85c5e099b4d781ae23de13a32a651698051540ac65a238af5ca010f90b9df6c9",
+  "port/gpu/shim/tlg_karma.cpp": "9fa9dd7bf5e988db33f59f74913d508f57fa99d558c4d2a05e9c197f4561eec1",
+  "port/gpu/shim/tlg_overlay.cpp": "3256ebb3417e00de927d492f9dab4b3ec5969dc5f5ee370deb7cbc88e908d226",
   "port/gpu/shim/tlg_overlay.h": "eac940416fd1eb0d8aa78edd97d2053b7a6888026dce8eaea969d003e19884c3",
   "port/gpu/shim/tlg_quality.h": "7d5debfa9940c9a5d82c07714a453956bee4ef1330d896f72a06cbaab96d0e8e",
-  "port/gpu/shim/tlg_settings.cpp": "36e92cee6b7dcdd4116fd4dd26c06f2ada70eee9c8e9f018df4ed48373dd040b",
+  "port/gpu/shim/tlg_settings.cpp": "68559569639cfc415eb2b5f43aaf9277a7b6eaa329d6121d2ddd1f537f21cec3",
   "port/gpu/shim/tlg_settings.h": "a11628f7b9f09a501047a39e58efad0ce99e84e1dab82b36be6361098a2d75c0",
   "port/gpu/shim/tlg_trophies.cpp": "a0e3d4cb5468c7ad2a773fa8932d27e3febc2b5c26fe673347c20034751f03b5",
   "port/gpu/shim/tlg_trophies.h": "18f689c871fd3c29a14f66db0149308a57e6daccdab843af4937c77a2bb1a02e",
   "port/gpu/shim/tlggpu.cpp": "aa1ec5d61988c4eea8b2da7c4cf10934d6a2c96cc0a6609039b22c638f3800a0",
   "port/gpu/shim/window.cpp": "e828c395f7c5e493e090b669260818d21f7b6e10945f0ec75ea83c54797a1738",
   "port/gpu/tlggpu.h": "c5eb313b4deba67eac539caea93ce0e0655891881799dcb38b8a49776bf1e72a",
-  "port/gpu_v2/CMakeLists.txt": "9c7425f6d7b6592e7b90f6e9d7f11bdaaecf819b706cc95619f633f3e74fe737",
-  "port/gpu_v2/defaults.env": "9871006bbfd4991c9e02e7d0d98c384edb0aba7e2bae5faa5524abba9f1ced6f",
+  "port/gpu_v2/CMakeLists.txt": "3ea7e6fe66591efb512c52439f53e65eb14b4247f627ae08faa6b07c716e2d20",
+  "port/gpu_v2/defaults.env": "8bd31a6cfaeadffcf10712655f0018c17a86454c65dde366dff1d333c7ebe68e",
   "port/gpu_v2/gpu/bridge.cpp": "d735310a256ea04671569b48dd08a26bd56119766c25f43a8c640f8f5c9f31e9",
   "port/gpu_v2/gpu/command_trace.cpp": "70a8cc0fa8186a909aff2a1b6c6acf7b73cc9de73b912c9e1fb9055dda994c44",
   "port/gpu_v2/gpu/film_fit.h": "8ee286549db85509f8e016424afbaa0aca3d491054f55cf7a6223c7fab609ee8",
@@ -2380,15 +2388,15 @@
   "port/gpu_v2/gpu/iss_frame_boundary.h": "e584604cfa67f747e2586e9362685c9cd5c41faf7b38cd9431735b34adfc71f6",
   "port/gpu_v2/gpu/iss_frame_log.h": "c2a735fd3eb1549ac37891ffca0ecb25bd1da986df712dd21c97e471c77102b8",
   "port/gpu_v2/gpu/iss_temporal_upscaler.cpp": "fc76b2cd1dc7e1bed6bc86ff44869d4c9b05cce735071040a40c984bc06c1b23",
-  "port/gpu_v2/gpu/native_compute_rasterizer.inl": "cb0ed09c51e77332932699f470bf878781486bf1bf6637ff88ea1d1e30713b54",
+  "port/gpu_v2/gpu/native_compute_rasterizer.inl": "6a476e2c8bf2d0a10ad545994982fc02dc3289820d5a4008e314f5be51262c7b",
   "port/gpu_v2/gpu/native_items.inl": "eb9de7501b9679ef0bec1ce5dd75328e0367703e3b878d08caa1167ed839e88f",
   "port/gpu_v2/gpu/native_material_rasterizer.inl": "73ea544f5c17ca8de0c0c63c17911f52187d0118fae7bfdb2d74ef80d727a17e",
   "port/gpu_v2/gpu/native_pass_targets.h": "d98d656351196bd2b67969afcf99384b68c6c3889021aca8883f6f9fdd4e6fc5",
-  "port/gpu_v2/gpu/native_passes.cpp": "973bef1722d68f735d267ec9592a4180ab6773d003ebcf9ebe3d9490bb55161d",
-  "port/gpu_v2/gpu/native_passes_rasterizer.inl": "8e499112d011414827587caaadf503d42c385caa2385537aec61b7adc7aed51b",
+  "port/gpu_v2/gpu/native_passes.cpp": "4ba01a66a9817cd6dc2c050793fdaa6e73cf7e229603f01768b32f6ea0a5596d",
+  "port/gpu_v2/gpu/native_passes_rasterizer.inl": "f4212547709018711a9dc13e36fe2e2a041035cfa4a0870af790d26fca195120",
   "port/gpu_v2/gpu/native_recorder.inl": "b5949d173dead4bf6e9896078c5490e770f6ef013ae1d905091c59b68acaf5b8",
   "port/gpu_v2/gpu/overrides/buffer.cpp": "326615c2c887e8a2eb77ff4890b92c1d3cbb77f2d69238c5058675564cd67c86",
-  "port/gpu_v2/gpu/overrides/buffer_cache.cpp": "565976faa32a84e04ca551c1c424db691c7d361b5bb76b2686253e8dd8d83dbf",
+  "port/gpu_v2/gpu/overrides/buffer_cache.cpp": "fa5531c3ce57079ba8a6daa221ea1ce72c1af402dc89867c94396183de9888f9",
   "port/gpu_v2/gpu/overrides/gnmdriver.cpp": "ca93a2a09a3fe1e903e1b4dc0f6dae0c6803fee30a3032614f64ccdf1c46509a",
   "port/gpu_v2/gpu/overrides/image.cpp": "07e2510d4da132393dd0fe82abeff6c0141b27697c0793990e61adc689e46cb4",
   "port/gpu_v2/gpu/overrides/liverpool.cpp": "27aecbd821a3c4638eabcdf1103e5a4bcbec24c655046f707a8b4100299896ad",
@@ -2399,9 +2407,9 @@
   "port/gpu_v2/gpu/overrides/vk_instance.cpp": "4f4b0b3cbf958051a947f5ebbc0d16948ab11c2f9394a3c6df37b55625f40c91",
   "port/gpu_v2/gpu/overrides/vk_pipeline_cache.cpp": "1fa570f14f1dcafbdc3fe71c640e35fbbe12dc82f48a27ab187b7ef9af46f71a",
   "port/gpu_v2/gpu/overrides/vk_presenter.cpp": "aa7c5b8ba1ffe7fa9dda6680c36235d9564b1688593fe8a94c1722452757f767",
-  "port/gpu_v2/gpu/overrides/vk_rasterizer.cpp": "2ee50a2549ef9af55a4adac51d17f45c412c5e6470260ebef799355874a9027a",
-  "port/gpu_v2/gpu/overrides/vk_runtime.cpp": "39102f54d14a85099314c80cef3d18d8c5dea50898e13068a22a5d3eb55c6357",
-  "port/gpu_v2/gpu/overrides/vk_scheduler.cpp": "f4ab4ca639604fa1942ac1297125698df45dc7a256cddd59e1d7d9ec9436d8eb",
+  "port/gpu_v2/gpu/overrides/vk_rasterizer.cpp": "b9531a1a7b5ef34f5943f0203f3fe680a7b44d52f41a45248932be3d9a44f9ae",
+  "port/gpu_v2/gpu/overrides/vk_runtime.cpp": "0b7581848efa210a8639e686d91f873cfcf180fff77ae8ca85bcc10ea37c1433",
+  "port/gpu_v2/gpu/overrides/vk_scheduler.cpp": "5e0448b67efc9dc6c2a0c90066138f2b2f86b1220eb18d09a6a13e37559a9b6c",
   "port/gpu_v2/gpu/overrides/vk_staging_buffer_pool.cpp": "121413e28f92bbdf2c6cf4a2c062d682f5459920834a7af6cedbe89737b67a07",
   "port/gpu_v2/gpu/overrides/vk_swapchain.cpp": "6b0c90396ab67fcec3f913f8656ea9306e90f9bc3af04fdff8b1cdcbe54e45f5",
   "port/gpu_v2/gpu/pause_guard.h": "402ffa6bc1fcb915c92b7a3e9771f93220103fcfcefd5f766450a16165174057",
@@ -2411,7 +2419,7 @@
   "port/gpu_v2/gpu/shim/core/libraries/videoout/driver.h": "f2a620a533c817a922781bf55459827e46545ccf0ea359ea8d846e931f66a24d",
   "port/gpu_v2/gpu/shim/video_core/buffer_cache/buffer_cache.h": "9d1f257077cc9ab08edbcd3788bd0189cdda8278f839eb475295dea2cf43b283",
   "port/gpu_v2/gpu/shim/video_core/renderer_vulkan/vk_pipeline_cache.h": "873922463eb8b51171efc3f66da17e9d1e43ca1bf9c9cc4c97eba80d627af4b3",
-  "port/gpu_v2/gpu/shim/video_core/renderer_vulkan/vk_scheduler.h": "ab5fdfd0a5bd8840554e1b367e16bc154baa5fc2718f6396f1df07d82b66cfe3",
+  "port/gpu_v2/gpu/shim/video_core/renderer_vulkan/vk_scheduler.h": "5ea06f7c99f10a674fbc6b7c52c9dc176f441edae8feaabbf4650128f0079821",
   "port/gpu_v2/gpu/shim/video_core/renderer_vulkan/vk_staging_buffer_pool.h": "f0bc1a7be1d4f7b62402abb81e8d1c231b9db1e6380cee0d60e5b5d12a7edc11",
   "port/gpu_v2/gpu/shim/video_core/texture_cache/texture_cache.h": "42e4a7464ddb0d8c8a7c6eb7bae28bd86f0c12585c06f3657aeb330d3d442b46",
   "port/gpu_v2/gpu/startup_loading.h": "33582986749b26c5439cf144ba1f518130f9b590412996c3e51328520234e5c3",
@@ -2427,7 +2435,7 @@
   "port/launcher/bench_results.py": "78d373fee97e8bb048a2a4ea5af64591a2fee8cae2c832dfc45ccc53ef29f57e",
   "port/launcher/qt/report.py": "05e42ccc417505a3e60ca8c4c0effaa2af85088001935d212b988395d12aa7af",
   "port/packaging/check_renderer_defaults.py": "92192171414e19d0d592b3d2abfabdafec04a9ac52ad7416bfa48f4e37a7ac67",
-  "port/packaging/renderer-defaults.json": "f43a0ae7c188b9309985b67f18f3785b176eb34880269dff864612e851c2d3ed",
+  "port/packaging/renderer-defaults.json": "0d733e73461fc7cd417aa37aaf267e3799b9718f68044901b1841b2bb050a38f",
   "port/src/controller_audio.h": "1e7fcf44f814f4e018377f8702b31da2b2472b6a3dad3833da8d6e04f3dc5415",
   "port/src/dualsense_bt_sink.h": "5bc821e55214cc3fbb6071c5a9b1184ed06ec49726d93c52e6ca5c3c583e5142",
   "port/src/graffiti_keyboard.h": "24bc5bb9521acd97f324dffd04355950fa865abcff7b8eb8bd074c62d14cb048",
@@ -2440,7 +2448,7 @@
   "port/src/iss_camera_scan.h": "c19119150d041b61f8ccacbc90fafcba963afaf749eef970e1104f6a8484a516",
   "port/src/iss_gameplay_live.h": "a638722885b164124b0eaa6c10e1a5aeba46efb58bb6ad8f21fbbe175ce4da1f",
   "port/src/iss_gameplay_specs.h": "4950f77e0548869025051b4f5b889519d5f1abccb5456efa5d5d7dc5d8008fc3",
-  "port/src/iss_karma.h": "cdc47f6e9213acdd66371f111ff1e3f01066215cc472a8ffa950d96cbd147b3d",
+  "port/src/iss_karma.h": "ebb6b6552bd0e672ff5ec1864b5b32df6634a28be95f55fca9ccd96826f32673",
   "port/src/iss_live_mods.h": "5f0ffea2a16e76327e43072330e90d8925bf2b0c871af06a8093f61b4265dbf2",
   "port/src/iss_mouse_aim.h": "9698e1be95f188c1f9404082779e93a91e1c165cd9b3196c58a329ec69afa5b4",
   "port/src/iss_native_aspect.h": "c35b979e3fe79e81444ac96781c5eba88b699720c84ca2576464eac0014c202e",
@@ -2453,15 +2461,15 @@
   "port/src/iss_tod_watch.h": "a59bc488228098ddb5f89734dc1aa16b19ff7db00018520e78f3ab12f7d1e4e3",
   "port/src/pause_arrow_input.h": "e6c626d5b7f4e4c3a268b6b0fb0f218581dfdb43e081de040c28f776a39c9339",
   "port/src/power_wheel_signatures.h": "1b17ef482451149f3b5785d7ac1a4641aecc3ad10fd712bbed4325be323731f3",
-  "port/src/probe.c": "6c1d04af3142f6d5baa9be1aa0ca36ffa09e1512a1bc5bcb913177c5a689b067",
+  "port/src/probe.c": "c2544eb77b4b63dc7640c91f64bbdfa01c1fe3d99354572004a74ad5ebd0aa48",
   "port/src/runtime_audio.c": "3b69d375cd66de70cc3ec814a940aabe90eba1a9d4c878aa5d5c7bfdc51a1b78",
   "port/src/runtime_file.c": "dc1d48cbc45a8da8637c1d2891e15d66a6d7e3b03ad161df07905f6ce2d0f974",
   "port/src/runtime_freeze.c": "20ee5a20a212e9d7e7f34609413b96f8869b0548e1f3c956f6be09390cfe032d",
   "port/src/runtime_infamous.c": "057203fbe81a1ed84208832ec9d991a5014bcb49b378cc8d6eb3c29e95d7f4ae",
   "port/src/runtime_mouse_aim.c": "d405c50533acc6be1cb55e421da6d64418b1f772466f0a012b4a57d226456194",
   "port/src/runtime_native_live.c": "92d77190c2f93f6fd36ec7b0b51017d5320213bc244776bcf52b356ec9d5c90d",
-  "port/src/runtime_pad.c": "442d596cb14e6a430eb95e6a9584ba124334520cde7c8dc0a2066645b2a78132",
-  "port/src/runtime_power_wheel.c": "8622709bfcd7f98948be606db999f5b63388cb1cc60ec2c3d8903fe01914a37e",
+  "port/src/runtime_pad.c": "12597c74f372d6d9f0a69347625c1e10ddb6e6a4a1c4dfcab10281c503faf70f",
+  "port/src/runtime_power_wheel.c": "9c38d283b49ab53bd17c166c3e3e037f1e711d0c498fad59331db715e0ee0859",
   "port/src/runtime_services.c": "fca1be2accd40b7c9f79cc2ce5d8b2c8d77329a5a97cf72d4398a45c72a403af",
   "port/src/runtime_thread.c": "589bbc920aa5c0c4fe14cc1f1e553a4075d1e4c3d730e10cc243a74ac847bd71",
   "port/src/trophy_catalogue.h": "7b41ce2fb866a745147c73b6c28b96cb4927a6d1d3d977a520224e43e0a333fb",
@@ -2475,10 +2483,10 @@
   "port/tests/test_file_mods.c": "45318551f9c4789b7696d331f5236d247e864f5d4cd96dc839178d1195a05284",
   "port/tests/test_film_fit.cpp": "7701a8eb1eb00dab78baa96058a0dc603462f2c4970e9e06e2685b6979b93f1b",
   "port/tests/test_graphics_settings.cpp": "93bd7274f5b6bb030ee125c21e9df930baac5e824c7ac8851f80bbc56ff6d1ca",
-  "port/tests/test_mouse_pad.c": "63d93b6e828a4142abb67709ede1482377968bea311c143cceb1458afd229f79",
+  "port/tests/test_mouse_pad.c": "45518dc602efd71f6bd729b63225bf83f1c2308ea1dc4e022e1db134c143b45f",
   "port/tests/test_native_pass_targets.cpp": "9a1d50bc91e08a730e4e5a1b59dbaf7e466092eb94654a70717da30975af1d53",
-  "port/tests/test_pad.c": "b0ded28264aa0590d2d533a009b1109171afc75e1fe919868a4767a12adc99da",
-  "port/tests/test_pad_map.c": "a081a56c6bc4d9c8eb6bc890357ca3374a09b5abb8c3410597e55b5681e9e60e",
+  "port/tests/test_pad.c": "7a060dac3b43760a69399a5892fa16925dfb6a4cabac8e28d52c7f6e35acdfec",
+  "port/tests/test_pad_map.c": "3ccebe839213e31e60995df3edb5e54c964efedc8a1f073d1bd3018418945f46",
   "port/tests/test_renderer_defaults.py": "b686b70dab43f97f8cabb626d1752f10cb8a8acc50d338bb7d261049571cd61f",
   "scripts/benchmark/README.md": "28490fee1fa90ead8c753921dd311704f10ed2dae98d9657634285089e36bb3d",
   "scripts/benchmark/actions/city_walk.txt": "3faad05cf89d23105901519d65e49e6039fcc484e34b3864522aa6728f059626",

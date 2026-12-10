@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <array>
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -224,6 +225,63 @@ void Runtime::AssertCpRecordingLane() const noexcept {
 
 void Runtime::TickFrame() {
     staging_pool.TickFrame();
+}
+
+void Runtime::UploadCopy(const VideoCore::Buffer* src, const VideoCore::Buffer* dst,
+                         std::span<const vk::BufferCopy> copies) {
+    AssertCpRecordingLane();
+    PassPrologue* prologue = Scheduler::UploadPrepassEnabled() ? scheduler.CurrentPrologue() : nullptr;
+    // ISS_UPLOAD_PREPASS statistics: hoisted, no prologue (pass recorded directly), sealed (its begin already
+    // replayed), accessed (the destination was used since the last barrier flush), overlap (another hoisted copy).
+    static std::array<u64, 6> n{};
+    const auto note = [&](u32 k) {
+        ++n[k];
+        if ((++n[5] & 0x3FFF) == 0)
+            std::fprintf(stderr,
+                         "UPLOAD_PREPASS attempts=%llu hoisted=%llu no_prologue=%llu sealed=%llu accessed=%llu "
+                         "overlap=%llu\n",
+                         (unsigned long long)n[5], (unsigned long long)n[0], (unsigned long long)n[1],
+                         (unsigned long long)n[2], (unsigned long long)n[3], (unsigned long long)n[4]);
+    };
+    if (!Scheduler::UploadPrepassEnabled() || !scheduler.IsRendering()) {
+        CopyBuffer(src, dst, copies);
+        return;
+    }
+    if (!prologue) {
+        note(1);
+        CopyBuffer(src, dst, copies);
+        return;
+    }
+    for (const auto& copy : copies) {
+        if (IsBufferAccessed(dst, copy.dstOffset, copy.size, true)) {
+            note(3);
+            CopyBuffer(src, dst, copies);
+            return;
+        }
+    }
+    {
+        std::scoped_lock lock{prologue->mutex};
+        if (prologue->sealed) {
+            note(2);
+        } else {
+            bool overlap = false;
+            for (const auto& copy : copies)
+                for (const auto& p : prologue->copies)
+                    overlap |= p.dst == dst->Handle() && copy.dstOffset < p.region.dstOffset + p.region.size &&
+                               p.region.dstOffset < copy.dstOffset + copy.size;
+            if (!overlap) {
+                for (const auto& copy : copies)
+                    prologue->copies.push_back({src->Handle(), dst->Handle(), copy});
+                // Ordered before every later command by the prologue's closing barrier: nothing to track,
+                // but binding memos keyed on the hazard state are invalidated as for any recorded write.
+                ++hazard_seq;
+                note(0);
+                return;
+            }
+            note(4);
+        }
+    }
+    CopyBuffer(src, dst, copies);
 }
 
 [[gnu::noinline]] void Runtime::CopyBuffer(const VideoCore::Buffer* src,
@@ -527,8 +585,20 @@ void Runtime::UploadImage(VideoCore::Image* dst, const VideoCore::Buffer* src,
         !dst->usage.depth_target && !dst->binding.is_target && !dst->binding.force_general &&
         !dst->info.props.is_depth &&
         dst->info.resources.layers * dst->info.resources.levels > 1) {
-        Transit(dst, vk::ImageLayout::eShaderReadOnlyOptimal,
-                vk::PipelineStageFlagBits2::eAllCommands, vk::AccessFlagBits2::eShaderRead);
+        // The barrier of this transition is only queued. The first draw sampling the texture finds the tracked
+        // layout already SHADER_READ_ONLY, requests no flush and was recorded before the queued barrier, so it
+        // sampled the image while it was still TRANSFER_DST (VUID-vkCmdDraw-imageLayout-00344). Rendering has
+        // already ended here: recording the batch now costs one barrier command.
+        // ISS_UPLOAD_SAMPLED_FLUSH=0 restores the old order (A/B rollback only).
+        static const bool flush_now = [] {
+            const char* p = std::getenv("ISS_UPLOAD_SAMPLED_FLUSH");
+            return !p || p[0] != '0';
+        }();
+        if (Transit(dst, vk::ImageLayout::eShaderReadOnlyOptimal,
+                    vk::PipelineStageFlagBits2::eAllCommands, vk::AccessFlagBits2::eShaderRead) &&
+            flush_now) {
+            FlushBarriers();
+        }
     }
 
     dst->flags &= ~VideoCore::ImageFlagBits::Dirty;
